@@ -86,6 +86,11 @@
             color: white;
         }
 
+        .btn-download {
+            background: #9f7aea;
+            color: white;
+        }
+
         .btn-clear {
             background: #f56565;
             color: white;
@@ -262,6 +267,7 @@
             <button class="btn-add" onclick="addCard()">＋ 追加</button>
             <button class="btn-merge" onclick="mergeCards()">統合</button>
             <button class="btn-copy" onclick="copyMerged()">コピー</button>
+            <button class="btn-download" onclick="downloadAsText()">📄 .txt保存</button>
             <button class="btn-clear" onclick="clearAll()">全消去</button>
         </div>
 
@@ -426,6 +432,43 @@
             result.select();
             document.execCommand('copy');
             showToast('統合結果をコピーしました');
+        }
+
+        // テキストファイルとしてダウンロード
+        function downloadAsText() {
+            const result = document.getElementById('mergeResult').value;
+
+            if (!result) {
+                showToast('統合結果が空です。まず「統合」ボタンを押してください');
+                return;
+            }
+
+            // ファイル名（日時付き）
+            const now = new Date();
+            const timestamp = now.getFullYear() +
+                              String(now.getMonth() + 1).padStart(2, '0') +
+                              String(now.getDate()).padStart(2, '0') + '_' +
+                              String(now.getHours()).padStart(2, '0') +
+                              String(now.getMinutes()).padStart(2, '0');
+            const filename = `memo_${timestamp}.txt`;
+
+            // Blob作成
+            const blob = new Blob([result], { type: 'text/plain;charset=utf-8' });
+
+            // ダウンロードリンク作成
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+
+            // クリックしてダウンロード
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            // メモリ解放
+            URL.revokeObjectURL(link.href);
+
+            showToast(`${filename} をダウンロードしました`);
         }
 
         // 全消去
