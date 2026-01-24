@@ -161,6 +161,7 @@
             font-weight: 600;
             margin-bottom: 12px;
             transition: border-color 0.2s;
+            cursor: text;
         }
 
         .card-title:focus {
@@ -179,6 +180,7 @@
             resize: vertical;
             font-family: inherit;
             transition: border-color 0.2s;
+            cursor: text;
         }
 
         .card-body:focus {
@@ -211,6 +213,7 @@
             background: #f7fafc;
             resize: vertical;
             font-family: inherit;
+            cursor: text;
         }
 
         /* トースト通知 */
@@ -260,6 +263,9 @@
         <header>
             <h1>メモ工房：合体くん</h1>
             <p class="subtitle">メモをカードで管理し、ドラッグ&ドロップで並び替え、統合して1つの文章に</p>
+            <p class="subtitle" style="margin-top: 8px; font-size: 12px; color: #a0aec0;">
+                ℹ️ メモはあなたのブラウザ内にのみ保存されます。他の人には見えません。
+            </p>
         </header>
 
         <!-- ボタングループ -->
@@ -293,6 +299,13 @@
         let sortable = null;
         const MAX_CARDS = 30;
         const STORAGE_KEY = 'soreMemoCards';
+
+        // HTMLエスケープ（XSS対策）
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
 
         // 初期化
         function init() {
@@ -353,14 +366,14 @@
                         type="text"
                         class="card-title"
                         placeholder="タイトル（任意）"
-                        value="${card.title}"
+                        value="${escapeHtml(card.title)}"
                         onchange="updateCard('${card.id}', 'title', this.value)"
                     >
                     <textarea
                         class="card-body"
                         placeholder="メモ本文をここに入力..."
                         onchange="updateCard('${card.id}', 'body', this.value)"
-                    >${card.body}</textarea>
+                    >${escapeHtml(card.body)}</textarea>
                 `;
                 container.appendChild(cardEl);
             });
@@ -388,6 +401,8 @@
                 animation: 150,
                 ghostClass: 'sortable-ghost',
                 dragClass: 'sortable-drag',
+                filter: 'input, textarea',  // 入力欄ではドラッグを無効化
+                preventOnFilter: false,     // フィルター要素で通常の動作（テキスト選択）を許可
                 onEnd: function(evt) {
                     // 並び順を更新
                     const newOrder = [];
@@ -489,25 +504,35 @@
 
         // localStorage保存
         function saveCards() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+            } catch (e) {
+                console.warn('データの保存に失敗しました:', e);
+                // プライベートブラウジングなどでlocalStorageが使えない場合でも続行
+            }
         }
 
         // localStorage読み込み
         function loadCards() {
-            const stored = localStorage.getItem(STORAGE_KEY);
-            if (stored) {
-                cards = JSON.parse(stored);
-            } else {
-                // 初期カード（5枚）
-                for (let i = 0; i < 5; i++) {
-                    cards.push({
-                        id: generateId(),
-                        title: '',
-                        body: ''
-                    });
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored) {
+                    cards = JSON.parse(stored);
+                    return;
                 }
-                saveCards();
+            } catch (e) {
+                console.warn('データの読み込みに失敗しました:', e);
             }
+
+            // 初期カード（5枚）
+            for (let i = 0; i < 5; i++) {
+                cards.push({
+                    id: generateId(),
+                    title: '',
+                    body: ''
+                });
+            }
+            saveCards();
         }
 
         // トースト表示
